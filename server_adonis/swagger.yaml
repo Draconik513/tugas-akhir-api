@@ -1,0 +1,1120 @@
+openapi: 3.0.0
+info:
+  title: Note App API with Wikipedia Integration
+  description: |
+    API lengkap untuk sistem login, register, manajemen notes dengan integrasi Wikipedia REST API.
+    
+    **Fitur Utama:**
+    - Authentication (Register & Login)
+    - Notes Management (CRUD)
+    - Wikipedia Integration (Search, Summary, Random, Media)
+    - Weather API Integration
+    - Public Notes Access
+    
+    **Use Cases untuk Mahasiswa:**
+    - Menambahkan ringkasan informasi otomatis ke dalam catatan
+    - Mencari definisi dan penjelasan konsep dengan cepat
+    - Melihat fakta penting tanpa meninggalkan aplikasi
+  version: 2.0.0
+  contact:
+    name: API Support
+    email: support@noteapp.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3333
+    description: Development server
+  - url: https://api.noteapp.com
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: Endpoint untuk registrasi dan login pengguna
+  - name: Notes (Restricted)
+    description: Endpoint untuk manajemen notes (memerlukan autentikasi)
+  - name: Wikipedia API (All Access)
+    description: |
+      Endpoint Wikipedia REST API (tidak memerlukan autentikasi).
+      
+      **Fitur:**
+      - Mendapatkan ringkasan artikel
+      - Mencari artikel
+      - Artikel random untuk inspirasi
+      - Media/gambar dari artikel
+      
+      **Cocok untuk:**
+      - Mahasiswa yang mencatat materi kuliah
+      - Menambahkan informasi faktual ke notes
+      - Mempercepat pencarian definisi dan konsep
+  - name: Public APIs (All Access)
+    description: Endpoint API publik lainnya (Weather, Combined APIs)
+  - name: Public Notes (All Access)
+    description: Endpoint untuk mengakses notes publik tanpa autentikasi
+
+paths:
+  /:
+    get:
+      tags:
+        - Public APIs (All Access)
+      summary: API Information
+      description: Mendapatkan informasi tentang API dan daftar endpoint yang tersedia
+      responses:
+        '200':
+          description: API information retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Note App API - AdonisJS"
+                  version:
+                    type: string
+                    example: "1.0"
+                  description:
+                    type: string
+                    example: "Simple note taking application"
+                  endpoints:
+                    type: object
+
+  /register:
+    post:
+      tags:
+        - Authentication
+      summary: Register pengguna baru
+      description: Membuat akun pengguna baru dengan email dan password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - password
+              properties:
+                name:
+                  type: string
+                  example: "John Doe"
+                  description: Nama lengkap pengguna
+                email:
+                  type: string
+                  format: email
+                  example: "john@example.com"
+                  description: Email unik pengguna
+                password:
+                  type: string
+                  minLength: 6
+                  example: "password123"
+                  description: Password minimal 6 karakter
+      responses:
+        '201':
+          description: Registrasi berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Email sudah terdaftar atau validasi gagal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /login:
+    post:
+      tags:
+        - Authentication
+      summary: Login pengguna
+      description: Autentikasi pengguna dan mendapatkan JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "john@example.com"
+                password:
+                  type: string
+                  example: "password123"
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Email atau password salah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /profile:
+    get:
+      tags:
+        - Authentication
+      summary: Get user profile
+      description: Mendapatkan informasi profil pengguna yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /notes:
+    get:
+      tags:
+        - Notes (Restricted)
+      summary: Ambil semua notes pengguna
+      description: Mendapatkan daftar semua notes milik pengguna yang sedang login
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar notes berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Note'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    
+    post:
+      tags:
+        - Notes (Restricted)
+      summary: Buat note baru
+      description: Membuat catatan baru untuk pengguna yang sedang login
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - content
+              properties:
+                title:
+                  type: string
+                  example: "Machine Learning Notes"
+                  description: Judul catatan
+                content:
+                  type: string
+                  example: "Machine learning is a field of inquiry devoted to understanding..."
+                  description: Isi catatan (bisa dari Wikipedia)
+                category:
+                  type: string
+                  example: "study"
+                  description: Kategori catatan (optional)
+      responses:
+        '201':
+          description: Note berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Note'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /notes/{id}:
+    put:
+      tags:
+        - Notes (Restricted)
+      summary: Update note
+      description: Mengupdate catatan yang sudah ada
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID note yang akan diupdate
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  example: "Updated Title"
+                content:
+                  type: string
+                  example: "Updated content..."
+                category:
+                  type: string
+                  example: "work"
+      responses:
+        '200':
+          description: Note berhasil diupdate
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Note'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Note tidak ditemukan
+    
+    delete:
+      tags:
+        - Notes (Restricted)
+      summary: Hapus note
+      description: Menghapus catatan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID note yang akan dihapus
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Note berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Note deleted successfully"
+        '401':
+          description: Unauthorized
+        '404':
+          description: Note tidak ditemukan
+
+  /notes/{id}/pin:
+    patch:
+      tags:
+        - Notes (Restricted)
+      summary: Toggle pin note
+      description: Pin atau unpin catatan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID note yang akan di-pin/unpin
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pin status updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Note'
+        '401':
+          description: Unauthorized
+        '404':
+          description: Note tidak ditemukan
+
+  /wikipedia/summary:
+    get:
+      tags:
+        - Wikipedia API (All Access)
+      summary: Get Wikipedia article summary
+      description: |
+        Mendapatkan ringkasan artikel Wikipedia - Berguna untuk menambahkan informasi ke notes.
+        
+        **Use Case:**
+        - Mahasiswa menulis "Machine Learning" → otomatis dapat penjelasan
+        - Memperkaya catatan dengan informasi faktual
+        - Mendapatkan definisi konsep dengan cepat
+        
+        **Contoh Penggunaan:**
+        ```
+        GET /wikipedia/summary?title=Machine Learning
+        ```
+      parameters:
+        - name: title
+          in: query
+          required: true
+          description: Judul artikel Wikipedia yang ingin dicari
+          schema:
+            type: string
+            example: "Machine Learning"
+      responses:
+        '200':
+          description: Article summary retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/WikipediaSummary'
+        '400':
+          description: Bad request - Title parameter missing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Article not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /wikipedia/search:
+    get:
+      tags:
+        - Wikipedia API (All Access)
+      summary: Search Wikipedia articles
+      description: |
+        Mencari artikel Wikipedia berdasarkan keyword.
+        
+        **Use Case:**
+        - Mencari artikel terkait untuk memperkaya catatan
+        - Menemukan topik yang relevan dengan materi kuliah
+        - Eksplorasi konsep baru
+        
+        **Contoh Penggunaan:**
+        ```
+        GET /wikipedia/search?query=artificial intelligence&limit=10
+        ```
+      parameters:
+        - name: query
+          in: query
+          required: true
+          description: Kata kunci pencarian
+          schema:
+            type: string
+            example: "artificial intelligence"
+        - name: limit
+          in: query
+          required: false
+          description: Jumlah hasil maksimal (default 10, max 50)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+            example: 10
+      responses:
+        '200':
+          description: Search results retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WikipediaSearchResult'
+                  total:
+                    type: integer
+                    example: 10
+                  query:
+                    type: string
+                    example: "artificial intelligence"
+        '400':
+          description: Bad request - Query parameter missing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /wikipedia/random:
+    get:
+      tags:
+        - Wikipedia API (All Access)
+      summary: Get random Wikipedia article
+      description: |
+        Mendapatkan artikel random dari Wikipedia - Untuk inspirasi dan eksplorasi.
+        
+        **Use Case:**
+        - Mendapatkan inspirasi topik baru
+        - Belajar hal baru secara random
+        - Break time dengan membaca artikel menarik
+        
+        **Contoh Penggunaan:**
+        ```
+        GET /wikipedia/random
+        ```
+      responses:
+        '200':
+          description: Random article retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/WikipediaSummary'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /wikipedia/media:
+    get:
+      tags:
+        - Wikipedia API (All Access)
+      summary: Get media files from Wikipedia article
+      description: |
+        Mendapatkan gambar dan media dari artikel Wikipedia.
+        
+        **Use Case:**
+        - Menambahkan visual ke catatan
+        - Mendapatkan diagram atau ilustrasi
+        - Memperkaya presentasi dengan gambar berkualitas
+        
+        **Contoh Penggunaan:**
+        ```
+        GET /wikipedia/media?title=Python (programming language)
+        ```
+      parameters:
+        - name: title
+          in: query
+          required: true
+          description: Judul artikel Wikipedia
+          schema:
+            type: string
+            example: "Python (programming language)"
+      responses:
+        '200':
+          description: Media list retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WikipediaMedia'
+                  total:
+                    type: integer
+                    example: 15
+                  article:
+                    type: string
+                    example: "Python (programming language)"
+        '400':
+          description: Bad request - Title parameter missing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Article not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/weather:
+    get:
+      tags:
+        - Public APIs (All Access)
+      summary: Get weather data
+      description: Mendapatkan data cuaca dari OpenWeatherMap API
+      parameters:
+        - name: city
+          in: query
+          required: true
+          description: Nama kota
+          schema:
+            type: string
+            example: "Jakarta"
+      responses:
+        '200':
+          description: Weather data retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/WeatherData'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/weather-forecast:
+    get:
+      tags:
+        - Public APIs (All Access)
+      summary: Get weather forecast
+      description: Mendapatkan prediksi cuaca 5 hari
+      parameters:
+        - name: city
+          in: query
+          required: true
+          description: Nama kota
+          schema:
+            type: string
+            example: "Jakarta"
+      responses:
+        '200':
+          description: Weather forecast retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+        '400':
+          description: Bad request
+        '500':
+          description: Server error
+
+  /public/notes:
+    get:
+      tags:
+        - Public Notes (All Access)
+      summary: Get all public notes
+      description: Mendapatkan semua notes publik tanpa autentikasi
+      responses:
+        '200':
+          description: Public notes retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Note'
+
+  /public/notes/search:
+    get:
+      tags:
+        - Public Notes (All Access)
+      summary: Search public notes
+      description: Mencari notes publik berdasarkan keyword
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            example: "machine learning"
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Note'
+
+  /public/notes/category/{category}:
+    get:
+      tags:
+        - Public Notes (All Access)
+      summary: Get notes by category
+      description: Mendapatkan notes berdasarkan kategori
+      parameters:
+        - name: category
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "study"
+      responses:
+        '200':
+          description: Notes by category
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Note'
+
+  /public/notes/{id}:
+    get:
+      tags:
+        - Public Notes (All Access)
+      summary: Get public note by ID
+      description: Mendapatkan detail note publik berdasarkan ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Note detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Note'
+        '404':
+          description: Note not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token untuk autentikasi.
+        
+        **Cara menggunakan:**
+        1. Login melalui endpoint /login
+        2. Copy token dari response
+        3. Tambahkan ke header: `Authorization: Bearer <token>`
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        name:
+          type: string
+          example: "John Doe"
+        email:
+          type: string
+          format: email
+          example: "john@example.com"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Login successful"
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            token:
+              type: string
+              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+    Note:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "note_123456"
+        title:
+          type: string
+          example: "Machine Learning Notes"
+        content:
+          type: string
+          example: "Machine learning is a field of inquiry devoted to understanding..."
+        category:
+          type: string
+          example: "study"
+        isPinned:
+          type: boolean
+          example: false
+        userId:
+          type: string
+          example: "user_123"
+        createdAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2024-01-15T11:45:00Z"
+
+    WikipediaSummary:
+      type: object
+      properties:
+        type:
+          type: string
+          example: "standard"
+        title:
+          type: string
+          example: "Machine Learning"
+        displaytitle:
+          type: string
+          example: "Machine Learning"
+        namespace:
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 0
+            text:
+              type: string
+              example: ""
+        description:
+          type: string
+          example: "Study of algorithms that improve automatically through experience"
+        extract:
+          type: string
+          example: "Machine learning is a field of inquiry devoted to understanding and building methods that 'learn'..."
+        extract_html:
+          type: string
+          example: "<p>Machine learning is a field of inquiry...</p>"
+        thumbnail:
+          type: object
+          nullable: true
+          properties:
+            source:
+              type: string
+              example: "https://upload.wikimedia.org/wikipedia/commons/thumb/..."
+            width:
+              type: integer
+              example: 200
+            height:
+              type: integer
+              example: 130
+        originalimage:
+          type: object
+          nullable: true
+          properties:
+            source:
+              type: string
+            width:
+              type: integer
+            height:
+              type: integer
+        lang:
+          type: string
+          example: "en"
+        dir:
+          type: string
+          example: "ltr"
+        timestamp:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        content_urls:
+          type: object
+          properties:
+            desktop:
+              type: object
+              properties:
+                page:
+                  type: string
+                  example: "https://en.wikipedia.org/wiki/Machine_Learning"
+                revisions:
+                  type: string
+                edit:
+                  type: string
+                talk:
+                  type: string
+            mobile:
+              type: object
+              properties:
+                page:
+                  type: string
+                revisions:
+                  type: string
+                edit:
+                  type: string
+                talk:
+                  type: string
+
+    WikipediaSearchResult:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1234567
+        key:
+          type: string
+          example: "Artificial_intelligence"
+        title:
+          type: string
+          example: "Artificial Intelligence"
+        excerpt:
+          type: string
+          example: "Intelligence demonstrated by machines..."
+        matched_title:
+          type: string
+          nullable: true
+        description:
+          type: string
+          example: "Intelligence of machines"
+        thumbnail:
+          type: object
+          nullable: true
+          properties:
+            mimetype:
+              type: string
+              example: "image/png"
+            width:
+              type: integer
+              example: 200
+            height:
+              type: integer
+              example: 150
+            duration:
+              type: number
+              nullable: true
+            url:
+              type: string
+              example: "https://upload.wikimedia.org/wikipedia/commons/thumb/..."
+
+    WikipediaMedia:
+      type: object
+      properties:
+        title:
+          type: string
+          example: "File:Python_logo.svg"
+        type:
+          type: string
+          example: "image"
+        section_id:
+          type: integer
+          example: 0
+        showInGallery:
+          type: boolean
+          example: true
+        srcset:
+          type: array
+          items:
+            type: object
+            properties:
+              src:
+                type: string
+                example: "https://upload.wikimedia.org/wikipedia/commons/thumb/..."
+              scale:
+                type: string
+                example: "1x"
+
+    WeatherData:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Jakarta"
+        main:
+          type: object
+          properties:
+            temp:
+              type: number
+              example: 28.5
+            feels_like:
+              type: number
+              example: 32.1
+            temp_min:
+              type: number
+              example: 27.0
+            temp_max:
+              type: number
+              example: 30.0
+            pressure:
+              type: integer
+              example: 1013
+            humidity:
+              type: integer
+              example: 75
+        weather:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 800
+              main:
+                type: string
+                example: "Clear"
+              description:
+                type: string
+                example: "clear sky"
+              icon:
+                type: string
+                example: "01d"
+        wind:
+          type: object
+          properties:
+            speed:
+              type: number
+              example: 3.5
+            deg:
+              type: integer
+              example: 180
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: "An error occurred"
+        error:
+          type: string
+          example: "Detailed error message"
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Operation successful"
+        data:
+          type: object

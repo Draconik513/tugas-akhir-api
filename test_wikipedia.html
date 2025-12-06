@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wikipedia API Test - Note App</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 3px; white-space: pre-wrap; }
+        input { padding: 8px; margin: 5px; width: 200px; border: 1px solid #ddd; border-radius: 3px; }
+        .use-case { background: #e7f3ff; border-left: 4px solid #007bff; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Wikipedia API Test - Note App</h1>
+    <p>Test Wikipedia REST API untuk aplikasi notes mahasiswa</p>
+
+    <div class="test-section use-case">
+        <h3>📚 Use Case 1: Cari Definisi Cepat</h3>
+        <p>Mahasiswa menulis "Machine Learning" → otomatis dapat penjelasan</p>
+        <input type="text" id="summaryInput" placeholder="Masukkan topik..." value="Machine Learning">
+        <button onclick="getSummary()">Cari Definisi</button>
+        <div id="summaryResult" class="result"></div>
+    </div>
+
+    <div class="test-section use-case">
+        <h3>🔍 Use Case 2: Search Artikel Terkait</h3>
+        <p>Cari artikel terkait untuk memperkaya catatan</p>
+        <input type="text" id="searchInput" placeholder="Kata kunci..." value="artificial intelligence">
+        <button onclick="searchArticles()">Cari Artikel</button>
+        <div id="searchResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>🎲 Use Case 3: Artikel Random (Inspirasi)</h3>
+        <button onclick="getRandomArticle()">Artikel Random</button>
+        <div id="randomResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>🖼️ Use Case 4: Media/Gambar Artikel</h3>
+        <input type="text" id="mediaInput" placeholder="Judul artikel..." value="Python (programming language)">
+        <button onclick="getMedia()">Cari Media</button>
+        <div id="mediaResult" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3333';
+
+        async function getSummary() {
+            const title = document.getElementById('summaryInput').value;
+            const resultDiv = document.getElementById('summaryResult');
+            
+            try {
+                resultDiv.innerHTML = '⏳ Mencari definisi...';
+                const response = await fetch(`${API_BASE}/wikipedia/summary?title=${encodeURIComponent(title)}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+📖 <strong>${data.data.title}</strong>
+${data.data.extract}
+
+🔗 URL: ${data.data.content_urls?.desktop?.page || 'N/A'}
+                    `;
+                } else {
+                    resultDiv.innerHTML = `❌ Error: ${data.message}`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ Network Error: ${error.message}`;
+            }
+        }
+
+        async function searchArticles() {
+            const query = document.getElementById('searchInput').value;
+            const resultDiv = document.getElementById('searchResult');
+            
+            try {
+                resultDiv.innerHTML = '⏳ Mencari artikel...';
+                const response = await fetch(`${API_BASE}/wikipedia/search?query=${encodeURIComponent(query)}&limit=5`);
+                const data = await response.json();
+                
+                if (data.success && data.data.length > 0) {
+                    let html = `📋 Ditemukan ${data.data.length} artikel:\n\n`;
+                    data.data.forEach((article, index) => {
+                        html += `${index + 1}. ${article.title}\n   ${article.snippet || 'No description'}\n\n`;
+                    });
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = '❌ Tidak ada artikel ditemukan';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ Network Error: ${error.message}`;
+            }
+        }
+
+        async function getRandomArticle() {
+            const resultDiv = document.getElementById('randomResult');
+            
+            try {
+                resultDiv.innerHTML = '⏳ Mencari artikel random...';
+                const response = await fetch(`${API_BASE}/wikipedia/random`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `
+🎲 <strong>${data.data.title}</strong>
+${data.data.extract || 'Artikel menarik untuk inspirasi!'}
+
+🔗 URL: ${data.data.content_urls?.desktop?.page || 'N/A'}
+                    `;
+                } else {
+                    resultDiv.innerHTML = `❌ Error: ${data.message}`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ Network Error: ${error.message}`;
+            }
+        }
+
+        async function getMedia() {
+            const title = document.getElementById('mediaInput').value;
+            const resultDiv = document.getElementById('mediaResult');
+            
+            try {
+                resultDiv.innerHTML = '⏳ Mencari media...';
+                const response = await fetch(`${API_BASE}/wikipedia/media?title=${encodeURIComponent(title)}`);
+                const data = await response.json();
+                
+                if (data.success && data.data.length > 0) {
+                    let html = `🖼️ Media ditemukan (${data.data.length}):\n\n`;
+                    data.data.slice(0, 3).forEach((media, index) => {
+                        html += `${index + 1}. ${media.title}\n   Type: ${media.type || 'Unknown'}\n\n`;
+                    });
+                    resultDiv.innerHTML = html;
+                } else {
+                    resultDiv.innerHTML = '❌ Tidak ada media ditemukan';
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `❌ Network Error: ${error.message}`;
+            }
+        }
+
+        // Auto test saat halaman dimuat
+        window.onload = function() {
+            console.log('🚀 Wikipedia API Test Ready!');
+            console.log('💡 Tip: Jalankan server dengan "npm run dev" terlebih dahulu');
+        };
+    </script>
+</body>
+</html>

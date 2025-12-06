@@ -1,0 +1,220 @@
+{
+  "info": {
+    "name": "Wikipedia API - Testing Collection",
+    "_postman_id": "wikipedia-api-test",
+    "description": "Collection untuk testing Wikipedia REST API endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Wikipedia API",
+      "item": [
+        {
+          "name": "1. Get Article Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/wikipedia/summary?title=Machine Learning",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["wikipedia", "summary"],
+              "query": [
+                {
+                  "key": "title",
+                  "value": "Machine Learning",
+                  "description": "Article title"
+                }
+              ]
+            },
+            "description": "Mendapatkan ringkasan artikel Wikipedia - Sangat berguna untuk menambahkan informasi ke notes"
+          }
+        },
+        {
+          "name": "2. Search Articles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/wikipedia/search?query=artificial intelligence&limit=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["wikipedia", "search"],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "artificial intelligence",
+                  "description": "Search query"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Number of results"
+                }
+              ]
+            },
+            "description": "Mencari artikel Wikipedia berdasarkan keyword"
+          }
+        },
+        {
+          "name": "3. Get Random Article",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/wikipedia/random",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["wikipedia", "random"]
+            },
+            "description": "Mendapatkan artikel random dari Wikipedia - Untuk inspirasi"
+          }
+        },
+        {
+          "name": "4. Get Article Media",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/wikipedia/media?title=Python (programming language)",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["wikipedia", "media"],
+              "query": [
+                {
+                  "key": "title",
+                  "value": "Python (programming language)",
+                  "description": "Article title"
+                }
+              ]
+            },
+            "description": "Mendapatkan gambar/media dari artikel Wikipedia"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Combined APIs",
+      "item": [
+        {
+          "name": "Wikipedia + Weather Combined",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/api/wikipedia-weather?city=Jakarta&topic=Technology",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["api", "wikipedia-weather"],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "Jakarta",
+                  "description": "City name"
+                },
+                {
+                  "key": "topic",
+                  "value": "Technology",
+                  "description": "Wikipedia topic"
+                }
+              ]
+            },
+            "description": "Mendapatkan Wikipedia article dan Weather data sekaligus"
+          }
+        },
+        {
+          "name": "Weather API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/api/weather?city=Jakarta",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["api", "weather"],
+              "query": [
+                {
+                  "key": "city",
+                  "value": "Jakarta",
+                  "description": "City name"
+                }
+              ]
+            },
+            "description": "Test Weather API (Public API kedua)"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Use Cases - Mahasiswa",
+      "item": [
+        {
+          "name": "Cari Definisi: Data Science",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/wikipedia/summary?title=Data Science",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["wikipedia", "summary"],
+              "query": [
+                {
+                  "key": "title",
+                  "value": "Data Science"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cari Konsep: Neural Network",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/wikipedia/summary?title=Neural Network",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["wikipedia", "summary"],
+              "query": [
+                {
+                  "key": "title",
+                  "value": "Neural Network"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search: Programming Languages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3333/wikipedia/search?query=programming languages",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3333",
+              "path": ["wikipedia", "search"],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "programming languages"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
