@@ -7,6 +7,7 @@ const PublicNotesController = () => import('#controllers/public_notes_controller
 
 const ExternalApiController = () => import('#controllers/external_api_controller')
 const WikipediaController = () => import('#controllers/wikipedia_controller')
+const SwaggerController = () => import('#controllers/swagger_controller')
 
 // Public routes
 router.get('/', async () => {
@@ -68,3 +69,7 @@ router.get('/wikipedia/summary', [WikipediaController, 'getArticleSummary'])
 router.get('/wikipedia/search', [WikipediaController, 'searchArticles'])
 router.get('/wikipedia/random', [WikipediaController, 'getRandomArticle'])
 router.get('/wikipedia/media', [WikipediaController, 'getArticleMedia'])
+
+// Swagger API Documentation routes
+router.get('/api-docs', [SwaggerController, 'docs'])
+router.get('/api-docs.json', [SwaggerController, 'json'])
